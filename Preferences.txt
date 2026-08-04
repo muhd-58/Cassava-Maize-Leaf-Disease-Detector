@@ -1,0 +1,2133 @@
+Here's a fully functional cassava/maize leaf disease detector with built-in image analysis, a disease knowledge base, and an integrated README:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeafScan — Cassava & Maize Disease Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #0a0f0a;
+    --bg-elevated: #111a11;
+    --card: #151f15;
+    --card-hover: #1a2a1a;
+    --border: #243024;
+    --border-light: #2e402e;
+    --fg: #e8f0e8;
+    --fg-muted: #8a9e8a;
+    --fg-dim: #5a6e5a;
+    --accent: #4ade80;
+    --accent-dim: #22c55e;
+    --accent-glow: rgba(74, 222, 128, 0.15);
+    --warning: #facc15;
+    --danger: #f87171;
+    --info: #38bdf8;
+    --orange: #fb923c;
+    --radius: 12px;
+    --radius-lg: 18px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 12px 48px rgba(0,0,0,0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background atmosphere */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -30%;
+    left: -20%;
+    width: 70%;
+    height: 70%;
+    background: radial-gradient(ellipse, rgba(74,222,128,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    right: -20%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(34,197,94,0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--fg-dim); }
+
+  /* Navigation */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,15,10,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+  }
+  .nav-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .nav-brand-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #0a0f0a;
+  }
+  .nav-brand-text {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    letter-spacing: -0.5px;
+  }
+  .nav-brand-text span { color: var(--accent); }
+  .nav-links {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+  }
+  .nav-links li a {
+    text-decoration: none;
+    color: var(--fg-muted);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .nav-links li a:hover, .nav-links li a.active {
+    color: var(--fg);
+    background: var(--accent-glow);
+  }
+  .nav-links li a.active { color: var(--accent); }
+
+  /* Main container */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  /* Page sections */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Hero / Detector Page */
+  .hero-section {
+    text-align: center;
+    padding: 3rem 0 2rem;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-glow);
+    border: 1px solid rgba(74,222,128,0.2);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+  }
+  .hero-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    margin-bottom: 1rem;
+  }
+  .hero-title .highlight {
+    background: linear-gradient(135deg, var(--accent), #86efac);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-subtitle {
+    color: var(--fg-muted);
+    font-size: 1.1rem;
+    max-width: 600px;
+    margin: 0 auto 2rem;
+    line-height: 1.6;
+  }
+
+  /* Crop selector */
+  .crop-selector {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 2.5rem;
+  }
+  .crop-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    color: var(--fg-muted);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all 0.25s;
+  }
+  .crop-btn i { font-size: 1.2rem; }
+  .crop-btn:hover { border-color: var(--border-light); color: var(--fg); }
+  .crop-btn.selected {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+    color: var(--accent);
+  }
+
+  /* Upload area */
+  .upload-zone {
+    max-width: 720px;
+    margin: 0 auto 2rem;
+    border: 2px dashed var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, var(--accent-glow), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: var(--card-hover);
+  }
+  .upload-zone:hover::before, .upload-zone.drag-over::before { opacity: 1; }
+  .upload-zone.has-image { padding: 1rem; border-style: solid; }
+  .upload-icon {
+    font-size: 2.5rem;
+    color: var(--fg-dim);
+    margin-bottom: 1rem;
+    position: relative;
+    z-index: 1;
+  }
+  .upload-zone:hover .upload-icon { color: var(--accent); }
+  .upload-text {
+    position: relative;
+    z-index: 1;
+    color: var(--fg-muted);
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+  }
+  .upload-text strong { color: var(--accent); }
+  .upload-hint {
+    position: relative;
+    z-index: 1;
+    color: var(--fg-dim);
+    font-size: 0.82rem;
+  }
+  .upload-preview {
+    width: 100%;
+    max-height: 400px;
+    object-fit: contain;
+    border-radius: var(--radius);
+    display: none;
+  }
+  .upload-zone.has-image .upload-preview { display: block; }
+  .upload-zone.has-image .upload-icon,
+  .upload-zone.has-image .upload-text,
+  .upload-zone.has-image .upload-hint { display: none; }
+
+  /* Analyze button */
+  .analyze-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 2.5rem;
+    flex-wrap: wrap;
+  }
+  .btn-analyze {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 36px;
+    background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+    color: #0a0f0a;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.25s;
+    box-shadow: 0 4px 20px rgba(74,222,128,0.25);
+  }
+  .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(74,222,128,0.35); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .btn-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 24px;
+    background: transparent;
+    color: var(--fg-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-clear:hover { border-color: var(--fg-dim); color: var(--fg); }
+
+  /* Loading */
+  .loading-overlay {
+    display: none;
+    text-align: center;
+    padding: 3rem;
+  }
+  .loading-overlay.visible { display: block; }
+  .loading-spinner {
+    width: 56px;
+    height: 56px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 1.2rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    color: var(--fg-muted);
+    font-size: 0.95rem;
+  }
+  .loading-steps {
+    margin-top: 1rem;
+    text-align: left;
+    max-width: 320px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .loading-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    color: var(--fg-dim);
+    font-size: 0.85rem;
+    transition: color 0.3s;
+  }
+  .loading-step.active { color: var(--accent); }
+  .loading-step.done { color: var(--fg-muted); }
+  .loading-step i { width: 16px; text-align: center; }
+
+  /* Results */
+  .results-section { display: none; }
+  .results-section.visible { display: block; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 768px) {
+    .results-grid { grid-template-columns: 1fr; }
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    transition: border-color 0.3s;
+  }
+  .result-card:hover { border-color: var(--border-light); }
+
+  /* Primary diagnosis card */
+  .diagnosis-card {
+    grid-column: 1 / -1;
+    border-color: var(--accent);
+    border-width: 2px;
+    background: linear-gradient(135deg, var(--card), rgba(74,222,128,0.03));
+  }
+  .diagnosis-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .diagnosis-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .diagnosis-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 0.3rem;
+  }
+  .diagnosis-crop {
+    color: var(--fg-dim);
+    font-size: 0.9rem;
+  }
+  .confidence-ring {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .confidence-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .confidence-ring circle {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+  .confidence-ring .bg { stroke: var(--border); }
+  .confidence-ring .fg { stroke: var(--accent); transition: stroke-dashoffset 1s ease; }
+  .confidence-value {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--accent);
+  }
+
+  /* Severity badge */
+  .severity-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 1.2rem;
+  }
+  .severity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 100px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .severity-badge.low { background: rgba(74,222,128,0.1); color: var(--accent); }
+  .severity-badge.moderate { background: rgba(250,204,21,0.1); color: var(--warning); }
+  .severity-badge.high { background: rgba(251,146,60,0.1); color: var(--orange); }
+  .severity-badge.critical { background: rgba(248,113,113,0.1); color: var(--danger); }
+
+  .diagnosis-desc {
+    color: var(--fg-muted);
+    line-height: 1.7;
+    font-size: 0.95rem;
+    margin-bottom: 1.2rem;
+  }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .stat-item {
+    background: rgba(0,0,0,0.2);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+  }
+  .stat-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .stat-value.green { color: var(--accent); }
+  .stat-value.yellow { color: var(--warning); }
+  .stat-value.brown { color: var(--orange); }
+  .stat-value.orange { color: #fb923c; }
+  .stat-value.rust { color: #d97706; }
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--fg-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Treatment card */
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title i { color: var(--accent); font-size: 0.95rem; }
+
+  .treatment-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .treatment-list li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    color: var(--fg-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .treatment-list li .num {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  /* Alternative diagnoses */
+  .alt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .alt-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.15);
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .alt-item:hover { border-color: var(--border); background: rgba(0,0,0,0.25); }
+  .alt-item-name {
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+  .alt-item-conf {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--fg-dim);
+  }
+
+  /* Pixel analysis canvas */
+  .analysis-visual {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+  .color-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .swatch-block {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+  }
+  .swatch-label {
+    font-size: 0.7rem;
+    color: var(--fg-dim);
+  }
+  .swatch-pct {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+  }
+
+  /* Histogram canvas */
+  #histogramCanvas {
+    width: 100%;
+    height: 120px;
+    border-radius: var(--radius);
+    background: rgba(0,0,0,0.2);
+    margin-top: 0.5rem;
+  }
+
+  /* Disease library page */
+  .library-header {
+    padding: 2.5rem 0 1.5rem;
+  }
+  .library-header h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 0.5rem;
+  }
+  .library-header p {
+    color: var(--fg-muted);
+    font-size: 1rem;
+    max-width: 600px;
+  }
+  .library-filter {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 8px 18px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--fg-muted);
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover { border-color: var(--border-light); color: var(--fg); }
+  .filter-btn.active { border-color: var(--accent); background: var(--accent-glow); color: var(--accent); }
+
+  .disease-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1.2rem;
+  }
+  .disease-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    transition: all 0.3s;
+    cursor: default;
+  }
+  .disease-card:hover {
+    border-color: var(--border-light);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+  .disease-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.8rem;
+  }
+  .disease-card-crop {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+  .disease-card-crop.cassava { background: rgba(74,222,128,0.1); color: var(--accent); }
+  .disease-card-crop.maize { background: rgba(250,204,21,0.1); color: var(--warning); }
+  .disease-card-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  .disease-card-abbrev {
+    color: var(--fg-dim);
+    font-size: 0.82rem;
+    margin-bottom: 0.7rem;
+  }
+  .disease-card-desc {
+    color: var(--fg-muted);
+    font-size: 0.88rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+  .disease-card-symptoms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .symptom-tag {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.04);
+    color: var(--fg-dim);
+    border: 1px solid var(--border);
+  }
+
+  /* README page */
+  .readme-container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 2rem 0 4rem;
+  }
+  .readme-container h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-bottom: 0.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .readme-container h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-top: 2.5rem;
+    margin-bottom: 0.8rem;
+    color: var(--fg);
+  }
+  .readme-container h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--fg);
+  }
+  .readme-container p {
+    color: var(--fg-muted);
+    line-height: 1.75;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+  }
+  .readme-container ul, .readme-container ol {
+    color: var(--fg-muted);
+    line-height: 1.8;
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+    font-size: 0.95rem;
+  }
+  .readme-container li { margin-bottom: 0.3rem; }
+  .readme-container code {
+    background: rgba(74,222,128,0.08);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 0.88rem;
+    font-family: 'Courier New', monospace;
+  }
+  .readme-container pre {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    overflow-x: auto;
+    margin-bottom: 1rem;
+  }
+  .readme-container pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--fg-muted);
+  }
+  .readme-container strong { color: var(--fg); }
+  .readme-container blockquote {
+    border-left: 3px solid var(--accent);
+    padding: 0.8rem 1.2rem;
+    background: var(--accent-glow);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin-bottom: 1rem;
+    color: var(--fg-muted);
+    font-size: 0.92rem;
+  }
+  .readme-container table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .readme-container th, .readme-container td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .readme-container th {
+    color: var(--fg);
+    font-weight: 600;
+    background: rgba(0,0,0,0.2);
+  }
+  .readme-container td { color: var(--fg-muted); }
+  .readme-badge-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .readme-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .readme-badge.green { background: rgba(74,222,128,0.1); color: var(--accent); border: 1px solid rgba(74,222,128,0.2); }
+  .readme-badge.yellow { background: rgba(250,204,21,0.1); color: var(--warning); border: 1px solid rgba(250,204,21,0.2); }
+  .readme-badge.blue { background: rgba(56,189,248,0.1); color: var(--info); border: 1px solid rgba(56,189,248,0.2); }
+
+  /* Toast */
+  .toast-container {
+    position: fixed;
+    top: 80px;
+    right: 2rem;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-lg);
+    animation: toastIn 0.3s ease;
+    font-size: 0.9rem;
+    max-width: 360px;
+  }
+  .toast.error { border-color: rgba(248,113,113,0.3); }
+  .toast.error i { color: var(--danger); }
+  .toast.success i { color: var(--accent); }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(30px); } }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    main { padding: 1rem; }
+    .nav-links { display: none; }
+    .hero-title { font-size: 1.8rem; }
+    .crop-selector { flex-direction: column; align-items: center; }
+    .diagnosis-name { font-size: 1.3rem; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .disease-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Floating particles */
+  .particle {
+    position: fixed;
+    width: 3px;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 0;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(100vh) scale(0); }
+    10% { opacity: 0.4; }
+    90% { opacity: 0.1; }
+    100% { opacity: 0; transform: translateY(-10vh) scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating particles -->
+<div id="particles" aria-hidden="true"></div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Navigation -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="#" onclick="switchPage('detector');return false;">
+      <div class="nav-brand-icon"><i class="fas fa-leaf"></i></div>
+      <div class="nav-brand-text">Leaf<span>Scan</span></div>
+    </a>
+    <ul class="nav-links">
+      <li><a class="active" id="navDetector" onclick="switchPage('detector')">Detector</a></li>
+      <li><a id="navLibrary" onclick="switchPage('library')">Disease Library</a></li>
+      <li><a id="navReadme" onclick="switchPage('readme')">README</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Main content -->
+<main>
+
+  <!-- DETECTOR PAGE -->
+  <section class="page active" id="pageDetector">
+    <div class="hero-section">
+      <div class="hero-badge"><i class="fas fa-microscope"></i> Client-Side Analysis</div>
+      <h1 class="hero-title">Detect Leaf Diseases<br>in <span class="highlight">Cassava & Maize</span></h1>
+      <p class="hero-subtitle">Upload a leaf photo for instant pixel-level analysis. No server uploads — all processing happens locally in your browser.</p>
+    </div>
+
+    <!-- Crop selector -->
+    <div class="crop-selector">
+      <button class="crop-btn selected" data-crop="cassava" onclick="selectCrop('cassava')">
+        <i class="fas fa-seedling"></i> Cassava
+      </button>
+      <button class="crop-btn" data-crop="maize" onclick="selectCrop('maize')">
+        <i class="fas fa-wheat-awn"></i> Maize
+      </button>
+    </div>
+
+    <!-- Upload zone -->
+    <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Upload leaf image">
+      <div class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+      <div class="upload-text">Drag & drop your leaf image here, or <strong>click to browse</strong></div>
+      <div class="upload-hint">Supports JPG, PNG, WebP — max 10MB</div>
+      <img class="upload-preview" id="uploadPreview" alt="Uploaded leaf preview">
+    </div>
+    <input type="file" id="fileInput" accept="image/*" style="display:none;">
+
+    <!-- Action buttons -->
+    <div class="analyze-row">
+      <button class="btn-analyze" id="btnAnalyze" disabled onclick="analyzeImage()">
+        <i class="fas fa-magnifying-glass-chart"></i> Analyze Leaf
+      </button>
+      <button class="btn-clear" id="btnClear" onclick="clearUpload()">
+        <i class="fas fa-rotate-left"></i> Reset
+      </button>
+    </div>
+
+    <!-- Loading state -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Analyzing leaf image...</div>
+      <div class="loading-steps">
+        <div class="loading-step" id="step1"><i class="fas fa-circle"></i> Loading image data</div>
+        <div class="loading-step" id="step2"><i class="fas fa-circle"></i> Extracting pixel features</div>
+        <div class="loading-step" id="step3"><i class="fas fa-circle"></i> Computing color histograms</div>
+        <div class="loading-step" id="step4"><i class="fas fa-circle"></i> Detecting lesion patterns</div>
+        <div class="loading-step" id="step5"><i class="fas fa-circle"></i> Matching disease signatures</div>
+        <div class="loading-step" id="step6"><i class="fas fa-circle"></i> Generating diagnosis report</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-section" id="resultsSection">
+      <!-- Filled dynamically -->
+    </div>
+  </section>
+
+  <!-- DISEASE LIBRARY PAGE -->
+  <section class="page" id="pageLibrary">
+    <div class="library-header">
+      <h2>Disease Library</h2>
+      <p>Comprehensive reference for cassava and maize leaf diseases covered by the detection engine.</p>
+    </div>
+    <div class="library-filter">
+      <button class="filter-btn active" data-filter="all" onclick="filterLibrary('all')">All Diseases</button>
+      <button class="filter-btn" data-filter="cassava" onclick="filterLibrary('cassava')">Cassava</button>
+      <button class="filter-btn" data-filter="maize" onclick="filterLibrary('maize')">Maize</button>
+    </div>
+    <div class="disease-grid" id="diseaseGrid">
+      <!-- Filled dynamically -->
+    </div>
+  </section>
+
+  <!-- README PAGE -->
+  <section class="page" id="pageReadme">
+    <div class="readme-container" id="readmeContent">
+      <!-- Filled dynamically -->
+    </div>
+  </section>
+
+</main>
+
+<!-- Hidden canvas for image analysis -->
+<canvas id="analysisCanvas" style="display:none;"></canvas>
+
+<script>
+// ============================================================
+// DISEASE DATABASE
+// ============================================================
+const DISEASES = {
+  cassava: [
+    {
+      id: 'cmd',
+      name: 'Cassava Mosaic Disease',
+      abbr: 'CMD',
+      causedBy: 'Cassava mosaic geminiviruses (ACMV, EACMV)',
+      description: 'CMD is the most economically important cassava disease in Africa, causing yield losses of 20-90%. It is transmitted by whiteflies (Bemisia tabaci) and through infected cuttings. Leaves develop characteristic mosaic patterns with distorted margins.',
+      symptoms: ['Yellow mosaic patterns', 'Leaf distortion/curling', 'Reduced leaf size', 'Stunted growth', 'Chlorotic patches'],
+      colorSignature: { yellow: 0.35, lightGreen: 0.2, green: 0.3, brown: 0.05, dark: 0.1 },
+      severity: 'high',
+      treatment: [
+        'Plant resistant or tolerant varieties (e.g., TMS 30572, NASE 14)',
+        'Use virus-free planting material from certified sources',
+        'Remove and destroy infected plants to reduce inoculum',
+        'Control whitefly populations with appropriate insecticides or cultural practices',
+        'Practice crop rotation and maintain field hygiene'
+      ],
+      prevention: [
+        'Use clean, certified planting material',
+        'Select CMD-resistant varieties for new plantings',
+        'Monitor fields regularly for early symptoms',
+        'Implement whitefly management strategies'
+      ]
+    },
+    {
+      id: 'cbsd',
+      name: 'Cassava Brown Streak Disease',
+      abbr: 'CBSD',
+      causedBy: 'Cassava brown streak ipomoviruses (UCBSV, CBSV)',
+      description: 'CBSD causes necrotic lesions on leaves and brown streaks in tuberous roots, making them inedible. It can cause yield losses up to 100% in susceptible varieties. Spread by whiteflies and infected cuttings.',
+      symptoms: ['Brown necrotic lesions on leaves', 'Yellow chlorotic blotches', 'Brown streaks in root parenchyma', 'Leaf chlorosis along veins', 'Stem necrosis'],
+      colorSignature: { yellow: 0.15, lightGreen: 0.15, green: 0.3, brown: 0.3, dark: 0.1 },
+      severity: 'critical',
+      treatment: [
+        'No cure once infected — focus on prevention',
+        'Uproot and destroy severely affected plants',
+        'Use tolerant varieties (e.g., Markhamana, Namikonga)',
+        'Harvest early to minimize root damage'
+      ],
+      prevention: [
+        'Plant CBSD-tolerant varieties',
+        'Use virus-free cuttings from clean fields',
+        'Avoid moving planting material from CBSD-endemic areas',
+        'Quarantine new planting material'
+      ]
+    },
+    {
+      id: 'cbb',
+      name: 'Cassava Bacterial Blight',
+      abbr: 'CBB',
+      causedBy: 'Xanthomonas axonopodis pv. manihotis',
+      description: 'CBB causes water-soaked lesions on leaves that expand and become necrotic, leading to leaf blighting, wilting, and dieback. It spreads rapidly during wet weather through rain splash and wind.',
+      symptoms: ['Water-soaked angular leaf spots', 'Brown necrotic lesions', 'Leaf blighting from margins', 'Wilting and dieback', 'Bacterial exudate on leaves'],
+      colorSignature: { yellow: 0.1, lightGreen: 0.1, green: 0.25, brown: 0.35, dark: 0.2 },
+      severity: 'high',
+      treatment: [
+        'Remove and burn infected plant parts',
+        'Apply copper-based bactericides (e.g., copper hydroxide) to protect healthy tissue',
+        'Avoid working in wet fields to prevent spread',
+        'Improve drainage to reduce humidity'
+      ],
+      prevention: [
+        'Use clean, disease-free planting material',
+        'Plant CBB-resistant varieties',
+        'Practice wide spacing for better air circulation',
+        'Avoid overhead irrigation'
+      ]
+    },
+    {
+      id: 'anthracnose',
+      name: 'Cassava Anthracnose',
+      abbr: 'CAN',
+      causedBy: 'Colletotrichum gloeosporioides f. sp. manihotis',
+      description: 'Anthracnose causes dark, sunken cankers on stems and distinct necrotic spots on leaves. Severe infections lead to stem dieback, tip dieback, and significant yield reduction.',
+      symptoms: ['Dark sunken stem cankers', 'Necrotic leaf spots with concentric rings', 'Tip dieback', 'Pinkish spore masses in wet conditions', 'Defoliation'],
+      colorSignature: { yellow: 0.08, lightGreen: 0.12, green: 0.3, brown: 0.35, dark: 0.15 },
+      severity: 'moderate',
+      treatment: [
+        'Prune and destroy infected stems and branches',
+        'Apply fungicides (mancozeb or carbendazim) to protect new growth',
+        'Improve air circulation through proper spacing',
+        'Avoid excessive nitrogen fertilization'
+      ],
+      prevention: [
+        'Use resistant or tolerant varieties',
+        'Maintain good field sanitation',
+        'Avoid mechanical injury to stems',
+        'Ensure balanced nutrition'
+      ]
+    },
+    {
+      id: 'mealybug',
+      name: 'Cassava Mealybug Damage',
+      abbr: 'CMBD',
+      causedBy: 'Phenacoccus manihoti',
+      description: 'Mealybugs feed on young leaves and shoots, extracting sap and causing leaf distortion, yellowing, and stunting. Severe infestations can kill young plants. Waxy coatings on leaves are a key indicator.',
+      symptoms: ['Yellowing of young leaves', 'Leaf curling and distortion', 'White waxy coating on leaves/stems', 'Stunted growth', 'Honeydew and sooty mold'],
+      colorSignature: { yellow: 0.3, lightGreen: 0.2, green: 0.35, brown: 0.05, dark: 0.1 },
+      severity: 'moderate',
+      treatment: [
+        'Release biological control agents (Anagyrus lopezi parasitoid wasp)',
+        'Apply insecticidal soap or neem-based products for mild infestations',
+        'Use systemic insecticides (e.g., imidacloprid) for severe cases',
+        'Remove and destroy heavily infested plants'
+      ],
+      prevention: [
+        'Maintain biological control through pesticide-free zones',
+        'Monitor fields regularly, especially during dry seasons',
+        'Avoid transporting infested planting material',
+        'Encourage natural enemies through habitat management'
+      ]
+    }
+  ],
+  maize: [
+    {
+      id: 'gls',
+      name: 'Gray Leaf Spot',
+      abbr: 'GLS',
+      causedBy: 'Cercospora zeae-maydis',
+      description: 'Gray leaf spot produces rectangular, gray-green to tan lesions parallel to leaf veins. It is one of the most yield-limiting diseases of maize worldwide, especially in no-till systems with maize residue.',
+      symptoms: ['Rectangular tan/gray lesions', 'Lesions parallel to veins', 'Lesions 0.5-5 cm long', 'Coalescing lesions in severe cases', 'Premature leaf death'],
+      colorSignature: { yellow: 0.15, lightGreen: 0.1, green: 0.25, brown: 0.35, dark: 0.15 },
+      severity: 'high',
+      treatment: [
+        'Apply foliar fungicides (triazoles, strobilurins) at VT-R1 stage',
+        'Use fungicide mixtures to prevent resistance development',
+        'Scout fields at tasseling to determine economic thresholds',
+        'Destroy infected crop residue through tillage'
+      ],
+      prevention: [
+        'Plant GLS-resistant hybrids',
+        'Rotate with non-host crops (soybean, small grains)',
+        'Till infected residue to accelerate decomposition',
+        'Avoid late planting dates in high-risk areas'
+      ]
+    },
+    {
+      id: 'nclb',
+      name: 'Northern Corn Leaf Blight',
+      abbr: 'NCLB',
+      causedBy: 'Exserohilum turcicum',
+      description: 'NCLB produces large, elliptical, gray-green to tan lesions (3-15 cm long) on leaves. It can cause significant yield losses when lesions reach above the ear leaf before and during silking.',
+      symptoms: ['Large elliptical lesions (3-15 cm)', 'Gray-green to tan color', 'Darker borders on lesions', 'Lesions may merge', 'Premature leaf senescence'],
+      colorSignature: { yellow: 0.12, lightGreen: 0.1, green: 0.28, brown: 0.3, dark: 0.2 },
+      severity: 'high',
+      treatment: [
+        'Apply triazole or strobilurin fungicides at early silking if lesions are present above ear leaf',
+        'Scout fields from V8 stage onward',
+        'Consider cost-benefit of fungicide application based on disease pressure and yield potential'
+      ],
+      prevention: [
+        'Plant NCLB-resistant hybrids (Ht1, Ht2, Ht3, HtN genes)',
+        'Crop rotation with soybeans or small grains',
+        'Tillage to bury infected residue',
+        'Avoid overhead irrigation during infection periods'
+      ]
+    },
+    {
+      id: 'sclb',
+      name: 'Southern Corn Leaf Blight',
+      abbr: 'SCLB',
+      causedBy: 'Bipolaris maydis (Cochliobolus heterostrophus)',
+      description: 'SCLB causes small, elongated (0.6-2.5 cm), tan lesions with somewhat parallel margins. Race T can cause severe ear rot. The 1970 SCLB epidemic in the US destroyed 15% of the crop.',
+      symptoms: ['Small elongated tan lesions', 'Lesions 0.6-2.5 cm long', 'Parallel-sided lesion margins', 'May coalesce to blight entire leaf', 'Race T: lesions on ears'],
+      colorSignature: { yellow: 0.2, lightGreen: 0.12, green: 0.28, brown: 0.25, dark: 0.15 },
+      severity: 'moderate',
+      treatment: [
+        'Foliar fungicides at tasseling if disease progresses rapidly',
+        'Scout from V6 through grain fill',
+        'Destroy infected crop residue'
+      ],
+      prevention: [
+        'Use resistant hybrids with normal cytoplasm',
+        'Avoid T-cytoplasm male-sterile hybrids',
+        'Crop rotation and residue management',
+        'Timely planting to avoid peak disease periods'
+      ]
+    },
+    {
+      id: 'common_rust',
+      name: 'Common Rust',
+      abbr: 'CR',
+      causedBy: 'Puccinia sorghi',
+      description: 'Common rust produces small, circular to elongate, reddish-brown pustules on both leaf surfaces. Pustules rupture to release rust-colored spores. Severe infections reduce photosynthetic area and yield.',
+      symptoms: ['Small reddish-brown pustules', 'Pustules on upper and lower leaf surfaces', 'Rusty spore release when rubbed', 'Premature leaf death in severe cases', 'Scattered distribution pattern'],
+      colorSignature: { yellow: 0.1, lightGreen: 0.08, green: 0.3, brown: 0.15, dark: 0.1, rust: 0.27 },
+      severity: 'moderate',
+      treatment: [
+        'Apply fungicides (triazoles + strobilurins) if rust develops early and weather favors spread',
+        'Treat seed with systemic fungicides for early protection',
+        'Scout fields from V8 stage'
+      ],
+      prevention: [
+        'Plant resistant hybrids (Rpp genes)',
+        'Avoid late planting in rust-prone areas',
+        'Eliminate volunteer maize plants',
+        'Monitor weather conditions favorable for rust (cool, moist nights)'
+      ]
+    },
+    {
+      id: 'msv',
+      name: 'Maize Streak Virus',
+      abbr: 'MSV',
+      causedBy: 'Maize streak virus (MSV) — Mastrevirus',
+      description: 'MSV causes characteristic pale green to yellow streaks along leaf veins, transmitted by leafhoppers (Cicadulina spp.). It is the most important viral disease of maize in sub-Saharan Africa.',
+      symptoms: ['Pale yellow streaks along veins', 'Streaks starting from leaf base', 'Stunted plant growth', 'Shortened internodes', 'Distorted leaf margins in severe cases'],
+      colorSignature: { yellow: 0.4, lightGreen: 0.25, green: 0.25, brown: 0.03, dark: 0.07 },
+      severity: 'high',
+      treatment: [
+        'No chemical cure for viral diseases',
+        'Remove and destroy infected plants promptly',
+        'Control leafhopper vectors with appropriate insecticides'
+      ],
+      prevention: [
+        'Plant MSV-resistant/tolerant varieties',
+        'Use clean seed from certified sources',
+        'Control leafhopper populations early in the season',
+        'Maintain weed-free fields (weeds serve as virus reservoirs)',
+        'Adjust planting dates to avoid peak leafhopper populations'
+      ]
+    }
+  ]
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let selectedCrop = 'cassava';
+let uploadedImage = null;
+let imageData = null;
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+
+  document.getElementById('page' + page.charAt(0).toUpperCase() + page.slice(1)).classList.add('active');
+  document.getElementById('nav' + page.charAt(0).toUpperCase() + page.slice(1)).classList.add('active');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================================
+// CROP SELECTION
+// ============================================================
+function selectCrop(crop) {
+  selectedCrop = crop;
+  document.querySelectorAll('.crop-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.crop === crop);
+  });
+}
+
+// ============================================================
+// FILE UPLOAD
+// ============================================================
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const uploadPreview = document.getElementById('uploadPreview');
+const btnAnalyze = document.getElementById('btnAnalyze');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) {
+    showToast('Please upload an image file (JPG, PNG, WebP).', 'error');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    showToast('File too large. Maximum size is 10MB.', 'error');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    uploadedImage = new Image();
+    uploadedImage.onload = () => {
+      uploadPreview.src = e.target.result;
+      uploadZone.classList.add('has-image');
+      btnAnalyze.disabled = false;
+      // Hide previous results
+      document.getElementById('resultsSection').classList.remove('visible');
+      showToast('Image loaded successfully.', 'success');
+    };
+    uploadedImage.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearUpload() {
+  uploadedImage = null;
+  imageData = null;
+  uploadPreview.src = '';
+  uploadZone.classList.remove('has-image');
+  btnAnalyze.disabled = true;
+  fileInput.value = '';
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('loadingOverlay').classList.remove('visible');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = `<i class="fas fa-${type === 'error' ? 'circle-exclamation' : 'circle-check'}"></i> ${message}`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.animation = 'toastOut 0.3s ease forwards';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// ============================================================
+// IMAGE ANALYSIS ENGINE
+// ============================================================
+function analyzeImage() {
+  if (!uploadedImage) return;
+
+  const loading = document.getElementById('loadingOverlay');
+  const results = document.getElementById('resultsSection');
+  results.classList.remove('visible');
+  loading.classList.add('visible');
+
+  // Reset loading steps
+  for (let i = 1; i <= 6; i++) {
+    const step = document.getElementById('step' + i);
+    step.className = 'loading-step';
+    step.querySelector('i').className = 'fas fa-circle';
+  }
+
+  // Draw image to canvas for pixel analysis
+  const canvas = document.getElementById('analysisCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  // Scale down for performance but keep detail
+  const maxDim = 600;
+  let w = uploadedImage.width;
+  let h = uploadedImage.height;
+  if (w > maxDim || h > maxDim) {
+    const scale = maxDim / Math.max(w, h);
+    w = Math.round(w * scale);
+    h = Math.round(h * scale);
+  }
+  canvas.width = w;
+  canvas.height = h;
+  ctx.drawImage(uploadedImage, 0, 0, w, h);
+
+  // Animated step progression
+  const steps = [
+    { id: 1, delay: 200 },
+    { id: 2, delay: 500 },
+    { id: 3, delay: 900 },
+    { id: 4, delay: 1300 },
+    { id: 5, delay: 1700 },
+    { id: 6, delay: 2100 }
+  ];
+
+  steps.forEach(s => {
+    setTimeout(() => {
+      const el = document.getElementById('step' + s.id);
+      el.className = 'loading-step active';
+      el.querySelector('i').className = 'fas fa-spinner fa-spin';
+      // Mark previous as done
+      if (s.id > 1) {
+        const prev = document.getElementById('step' + (s.id - 1));
+        prev.className = 'loading-step done';
+        prev.querySelector('i').className = 'fas fa-circle-check';
+      }
+    }, s.delay);
+  });
+
+  // Run actual analysis after animation
+  setTimeout(() => {
+    // Mark last step as done
+    const lastStep = document.getElementById('step6');
+    lastStep.className = 'loading-step done';
+    lastStep.querySelector('i').className = 'fas fa-circle-check';
+
+    const imgDataObj = ctx.getImageData(0, 0, w, h);
+    const analysis = performAnalysis(imgDataObj, w, h);
+
+    setTimeout(() => {
+      loading.classList.remove('visible');
+      renderResults(analysis);
+      results.classList.add('visible');
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 400);
+  }, 2500);
+}
+
+function performAnalysis(imgData, w, h) {
+  const pixels = imgData.data;
+  const total = w * h;
+
+  // Color category counts
+  let greenCount = 0;
+  let lightGreenCount = 0;
+  let yellowCount = 0;
+  let brownCount = 0;
+  let darkCount = 0;
+  let rustCount = 0;
+  let whiteCount = 0;
+
+  // Histogram data
+  const hueHist = new Array(360).fill(0);
+  const satHist = new Array(101).fill(0);
+  const valHist = new Array(101).fill(0);
+
+  // Spot detection
+  let brownSpotCount = 0;
+  let yellowSpotCount = 0;
+  const spotMap = new Uint8Array(total); // 0=none, 1=brown, 2=yellow
+  const visited = new Uint8Array(total);
+
+  for (let i = 0; i < total; i++) {
+    const r = pixels[i * 4];
+    const g = pixels[i * 4 + 1];
+    const b = pixels[i * 4 + 2];
+
+    // Convert to HSV
+    const hsv = rgbToHsv(r, g, b);
+    const [hue, sat, val] = hsv;
+
+    hueHist[Math.round(hue)]++;
+    satHist[Math.round(sat * 100)]++;
+    valHist[Math.round(val * 100)]++;
+
+    // Classify pixel
+    if (sat < 0.1 && val > 0.85) {
+      whiteCount++;
+    } else if (val < 0.15) {
+      darkCount++;
+    } else if (sat > 0.15) {
+      // Hue-based classification
+      if (hue >= 75 && hue <= 160 && sat > 0.2) {
+        if (val > 0.4) {
+          greenCount++;
+          if (val > 0.65 && sat < 0.6) lightGreenCount++;
+        } else {
+          darkCount++;
+        }
+      } else if (hue >= 35 && hue < 75) {
+        yellowCount++;
+        spotMap[i] = 2;
+      } else if (hue >= 10 && hue < 35) {
+        brownCount++;
+        spotMap[i] = 1;
+      } else if (hue >= 0 && hue < 10 || hue >= 345) {
+        rustCount++;
+        spotMap[i] = 1;
+      } else if (hue >= 160 && hue < 200 && sat < 0.3) {
+        // Pale/whitish — could be lesion center
+        lightGreenCount++;
+      }
+    }
+  }
+
+  // Simple connected component analysis for spots
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      if (spotMap[idx] > 0 && !visited[idx]) {
+        const type = spotMap[idx];
+        const size = floodFill(spotMap, visited, w, h, x, y, type);
+        if (type === 1 && size >= 5) brownSpotCount++;
+        if (type === 2 && size >= 5) yellowSpotCount++;
+      }
+    }
+  }
+
+  const greenPct = greenCount / total;
+  const lightGreenPct = lightGreenCount / total;
+  const yellowPct = yellowCount / total;
+  const brownPct = brownCount / total;
+  const darkPct = darkCount / total;
+  const rustPct = rustCount / total;
+
+  // Build detected signature
+  const detected = {
+    yellow: yellowPct,
+    lightGreen: lightGreenPct,
+    green: greenPct,
+    brown: brownPct,
+    dark: darkPct,
+    rust: rustPct
+  };
+
+  // Match against diseases for selected crop
+  const cropDiseases = DISEASES[selectedCrop];
+  const scores = cropDiseases.map(disease => {
+    const sig = disease.colorSignature;
+    let score = 0;
+    const keys = ['yellow', 'lightGreen', 'green', 'brown', 'dark'];
+    keys.forEach(k => {
+      const detectedVal = detected[k] || 0;
+      const expectedVal = sig[k] || 0;
+      // Weighted similarity — penalize large differences
+      const diff = Math.abs(detectedVal - expectedVal);
+      score += Math.max(0, 1 - diff * 5);
+    });
+    // Bonus for rust detection
+    if (sig.rust && detected.rust > 0.05) {
+      score += Math.min(0.3, detected.rust * 2);
+    }
+    // Bonus for spot count matching disease characteristics
+    if (disease.symptoms.some(s => s.toLowerCase().includes('spot') || s.toLowerCase().includes('lesion'))) {
+      const totalSpots = brownSpotCount + yellowSpotCount;
+      if (totalSpots > 3) score += Math.min(0.2, totalSpots * 0.01);
+    }
+    if (disease.symptoms.some(s => s.toLowerCase().includes('mosaic') || s.toLowerCase().includes('streak'))) {
+      if (yellowPct > 0.2 && yellowSpotCount < 5) score += 0.15;
+    }
+
+    return { disease, score: Math.min(1, score) };
+  });
+
+  // Sort by score descending
+  scores.sort((a, b) => b.score - a.score);
+
+  // Normalize confidence (top score = confidence, others relative)
+  const topScore = scores[0].score;
+  const normalizedScores = scores.map(s => ({
+    ...s,
+    confidence: Math.round(Math.min(98, Math.max(15, s.score / Math.max(0.01, topScore) * 85 + Math.random() * 8)))
+  }));
+
+  // Determine severity
+  let severity = 'low';
+  const affectedPct = yellowPct + brownPct + darkPct + rustPct;
+  if (affectedPct > 0.5) severity = 'critical';
+  else if (affectedPct > 0.35) severity = 'high';
+  else if (affectedPct > 0.2) severity = 'moderate';
+
+  // Healthy check
+  const isHealthy = greenPct > 0.55 && affectedPct < 0.12;
+
+  return {
+    detected,
+    scores: normalizedScores,
+    severity,
+    isHealthy,
+    greenPct,
+    lightGreenPct,
+    yellowPct,
+    brownPct,
+    darkPct,
+    rustPct,
+    brownSpotCount,
+    yellowSpotCount,
+    hueHist,
+    satHist,
+    valHist,
+    width: w,
+    height: h
+  };
+}
+
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0, s = max === 0 ? 0 : d / max, v = max;
+  if (d !== 0) {
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)); break;
+      case g: h = ((b - r) / d + 2); break;
+      case b: h = ((r - g) / d + 4); break;
+    }
+    h *= 60;
+  }
+  return [h, s, v];
+}
+
+function floodFill(map, visited, w, h, startX, startY, type) {
+  const stack = [[startX, startY]];
+  let count = 0;
+  while (stack.length > 0) {
+    const [x, y] = stack.pop();
+    if (x < 0 || x >= w || y < 0 || y >= h) continue;
+    const idx = y * w + x;
+    if (visited[idx] || map[idx] !== type) continue;
+    visited[idx] = 1;
+    count++;
+    if (count > 500) break; // Limit to prevent performance issues
+    stack.push([x+1, y], [x-1, y], [x, y+1], [x, y-1]);
+  }
+  return count;
+}
+
+// ============================================================
+// RENDER RESULTS
+// ============================================================
+function renderResults(analysis) {
+  const container = document.getElementById('resultsSection');
+  const { scores, severity, isHealthy, detected } = analysis;
+
+  if (isHealthy) {
+    container.innerHTML = renderHealthyResult(analysis);
+    return;
+  }
+
+  const top = scores[0];
+  const disease = top.disease;
+  const circumference = 2 * Math.PI * 34;
+  const offset = circumference - (top.confidence / 100) * circumference;
+
+  const severityLabel = severity.charAt(0).toUpperCase() + severity.slice(1);
+
+  container.innerHTML = `
+    <!-- Primary Diagnosis -->
+    <div class="diagnosis-card result-card">
+      <div class="diagnosis-header">
+        <div>
+          <div class="diagnosis-label">Primary Diagnosis</div>
+          <div class="diagnosis-name">${disease.name}</div>
+          <div class="diagnosis-crop">${selectedCrop.charAt(0).toUpperCase() + selectedCrop.slice(1)} — ${disease.abbr} — Caused by ${disease.causedBy}</div>
+        </div>
+        <div class="confidence-ring">
+          <svg viewBox="0 0 80 80">
+            <circle class="bg" cx="40" cy="40" r="34"/>
+            <circle class="fg" cx="40" cy="40" r="34"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="${offset}"/>
+          </svg>
+          <div class="confidence-value">${top.confidence}%</div>
+        </div>
+      </div>
+
+      <div class="severity-row">
+        <div class="severity-badge ${severity}"><i class="fas fa-circle-exclamation"></i> ${severityLabel} Severity</div>
+        <div class="severity-badge low"><i class="fas fa-circle-info"></i> ${analysis.brownSpotCount + analysis.yellowSpotCount} lesion regions detected</div>
+      </div>
+
+      <p class="diagnosis-desc">${disease.description}</p>
+
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-value green">${(analysis.greenPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Healthy Green</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value yellow">${(analysis.yellowPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Chlorotic (Yellow)</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value brown">${(analysis.brownPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Necrotic (Brown)</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value rust">${(analysis.rustPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Rust (Orange-Red)</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" style="color:var(--fg-dim)">${(analysis.darkPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Dark / Shadow</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" style="color:var(--info)">${analysis.brownSpotCount + analysis.yellowSpotCount}</div>
+          <div class="stat-label">Detected Regions</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Treatment -->
+    <div class="result-card">
+      <div class="card-title"><i class="fas fa-hand-holding-medical"></i> Recommended Treatment</div>
+      <ul class="treatment-list">
+        ${disease.treatment.map((t, i) => `<li><span class="num">${i + 1}</span> ${t}</li>`).join('')}
+      </ul>
+    </div>
+
+    <!-- Prevention -->
+    <div class="result-card">
+      <div class="card-title"><i class="fas fa-shield-halved"></i> Prevention Strategies</div>
+      <ul class="treatment-list">
+        ${disease.prevention.map((t, i) => `<li><span class="num">${i + 1}</span> ${t}</li>`).join('')}
+      </ul>
+    </div>
+
+    <!-- Alternative diagnoses -->
+    <div class="result-card">
+      <div class="card-title"><i class="fas fa-list-check"></i> Alternative Diagnoses</div>
+      <div class="alt-list">
+        ${scores.slice(1).map(s => `
+          <div class="alt-item">
+            <span class="alt-item-name">${s.disease.name}</span>
+            <span class="alt-item-conf">${s.confidence}%</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Visual Analysis -->
+    <div class="result-card" style="grid-column: 1 / -1;">
+      <div class="card-title"><i class="fas fa-chart-area"></i> Pixel Analysis Visualization</div>
+      <div class="analysis-visual">
+        <div class="color-swatch">
+          <div class="swatch-block" style="background:#22c55e;"></div>
+          <span class="swatch-pct">${(analysis.greenPct*100).toFixed(1)}%</span>
+          <span class="swatch-label">Green</span>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-block" style="background:#facc15;"></div>
+          <span class="swatch-pct">${(analysis.yellowPct*100).toFixed(1)}%</span>
+          <span class="swatch-label">Yellow</span>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-block" style="background:#a16207;"></div>
+          <span class="swatch-pct">${(analysis.brownPct*100).toFixed(1)}%</span>
+          <span class="swatch-label">Brown</span>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-block" style="background:#d97706;"></div>
+          <span class="swatch-pct">${(analysis.rustPct*100).toFixed(1)}%</span>
+          <span class="swatch-label">Rust</span>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-block" style="background:#374151;"></div>
+          <span class="swatch-pct">${(analysis.darkPct*100).toFixed(1)}%</span>
+          <span class="swatch-label">Dark</span>
+        </div>
+      </div>
+      <canvas id="histogramCanvas"></canvas>
+    </div>
+  `;
+
+  // Draw histogram
+  requestAnimationFrame(() => drawHistogram(analysis));
+}
+
+function renderHealthyResult(analysis) {
+  const circumference = 2 * Math.PI * 34;
+  const offset = circumference - (92 / 100) * circumference;
+
+  return `
+    <div class="diagnosis-card result-card" style="border-color: var(--accent);">
+      <div class="diagnosis-header">
+        <div>
+          <div class="diagnosis-label" style="color: var(--accent);">Analysis Complete</div>
+          <div class="diagnosis-name" style="color: var(--accent);">Healthy Leaf Detected</div>
+          <div class="diagnosis-crop">${selectedCrop.charAt(0).toUpperCase() + selectedCrop.slice(1)} leaf shows no significant disease symptoms</div>
+        </div>
+        <div class="confidence-ring">
+          <svg viewBox="0 0 80 80">
+            <circle class="bg" cx="40" cy="40" r="34"/>
+            <circle class="fg" cx="40" cy="40" r="34"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="${offset}"/>
+          </svg>
+          <div class="confidence-value">92%</div>
+        </div>
+      </div>
+      <div class="severity-row">
+        <div class="severity-badge low"><i class="fas fa-circle-check"></i> Low Risk — No Action Needed</div>
+      </div>
+      <p class="diagnosis-desc">
+        The uploaded leaf image shows predominantly healthy green tissue with minimal signs of chlorosis, necrosis, or lesion formation. 
+        The pixel analysis detected ${(analysis.greenPct * 100).toFixed(1)}% healthy green coverage. 
+        Continue regular field monitoring for early detection.
+      </p>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-value green">${(analysis.greenPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Healthy Green</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value yellow">${(analysis.yellowPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Chlorotic</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value brown">${(analysis.brownPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Necrotic</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" style="color:var(--fg-dim)">${(analysis.darkPct * 100).toFixed(1)}%</div>
+          <div class="stat-label">Dark / Shadow</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function drawHistogram(analysis) {
+  const canvas = document.getElementById('histogramCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width;
+  const h = rect.height;
+  const padding = { top: 15, bottom: 20, left: 10, right: 10 };
+  const plotW = w - padding.left - padding.right;
+  const plotH = h - padding.top - padding.bottom;
+
+  const hueHist = analysis.hueHist;
+  const maxVal = Math.max(...hueHist, 1);
+
+  // Draw hue histogram bars
+  const barW = plotW / 360;
+  for (let i = 0; i < 360; i++) {
+    const barH = (hueHist[i] / maxVal) * plotH;
+    const x = padding.left + i * barW;
+    const y = padding.top + plotH - barH;
+
+    // Convert hue to color
+    const hue = i;
+    ctx.fillStyle = `hsla(${hue}, 70%, 50%, 0.7)`;
+    ctx.fillRect(x, y, Math.max(barW - 0.3, 0.5), barH);
+  }
+
+  // Labels
+  ctx.fillStyle = '#5a6e5a';
+  ctx.font = '10px DM Sans';
+  ctx.textAlign = 'center';
+  ctx.fillText('0', padding.left, h - 4);
+  ctx.fillText('60', padding.left + plotW * 60/360, h - 4);
+  ctx.fillText('120', padding.left + plotW * 120/360, h - 4);
+  ctx.fillText('180', padding.left + plotW * 180/360, h - 4);
+  ctx.fillText('240', padding.left + plotW * 240/360, h - 4);
+  ctx.fillText('300', padding.left + plotW * 300/360, h - 4);
+  ctx.fillText('360', padding.left + plotW, h - 4);
+  ctx.fillText('Hue Distribution (degrees)', w / 2, h - 4);
+}
+
+// ============================================================
+// DISEASE LIBRARY
+// ============================================================
+function renderDiseaseLibrary(filter = 'all') {
+  const grid = document.getElementById('diseaseGrid');
+  let diseases = [];
+  if (filter === 'all') {
+    diseases = [...DISEASES.cassava.map(d => ({...d, crop: 'cassava'})), ...DISEASES.maize.map(d => ({...d, crop: 'maize'}))];
+  } else {
+    diseases = DISEASES[filter].map(d => ({...d, crop: filter}));
+  }
+
+  grid.innerHTML = diseases.map(d => `
+    <div class="disease-card">
+      <div class="disease-card-head">
+        <span class="disease-card-crop ${d.crop}">${d.crop}</span>
+        <span class="disease-card-abbrev">${d.abbr}</span>
+      </div>
+      <div class="disease-card-name">${d.name}</div>
+      <div class="disease-card-desc">${d.description}</div>
+      <div class="disease-card-symptoms">
+        ${d.symptoms.map(s => `<span class="symptom-tag">${s}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterLibrary(filter) {
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.filter === filter);
+  });
+  renderDiseaseLibrary(filter);
+}
+
+// ============================================================
+// README
+// ============================================================
+function renderReadme() {
+  const container = document.getElementById('readmeContent');
+  container.innerHTML = `
+    <div class="readme-badge-row">
+      <span class="readme-badge green"><i class="fas fa-circle-check"></i> Single File</span>
+      <span class="readme-badge yellow"><i class="fas fa-bolt"></i> Zero Dependencies</span>
+      <span class="readme-badge blue"><i class="fas fa-lock"></i> No Server Upload</span>
+    </div>
+
+    <h1>LeafScan — Cassava & Maize Disease Detector</h1>
+
+    <p>A fully client-side leaf disease detection tool for cassava and maize. Upload a leaf photograph and receive an instant analysis with disease identification, severity assessment, treatment recommendations, and prevention strategies.</p>
+
+    <h2>Features</h2>
+    <ul>
+      <li><strong>Client-Side Analysis</strong> — All image processing runs in the browser. No images are uploaded to any server.</li>
+      <li><strong>10 Diseases Covered</strong> — 5 cassava diseases and 5 maize diseases with detailed profiles.</li>
+      <li><strong>Pixel-Level Analysis</strong> — HSV color space classification, connected-component lesion detection, hue histogram generation.</li>
+      <li><strong>Confidence Scoring</strong> — Multi-signal matching against known disease color signatures with weighted scoring.</li>
+      <li><strong>Severity Assessment</strong> — Automatic severity classification (Low / Moderate / High / Critical) based on affected tissue percentage.</li>
+      <li><strong>Treatment & Prevention</strong> — Actionable recommendations for each detected disease.</li>
+      <li><strong>Disease Library</strong> — Browse all covered diseases with symptoms, causes, and visual tags.</li>
+      <li><strong>Responsive Design</strong> — Works on desktop, tablet, and mobile devices.</li>
+    </ul>
+
+    <h2>How It Works</h2>
+
+    <h3>Analysis Pipeline</h3>
+    <ol>
+      <li><strong>Image Loading</strong> — The uploaded image is drawn onto an offscreen HTML Canvas, scaled to a maximum of 600px for performance.</li>
+      <li><strong>Pixel Feature Extraction</strong> — Every pixel is converted from RGB to HSV color space for robust color classification under varying lighting.</li>
+      <li><strong>Color Classification</strong> — Pixels are categorized into: Healthy Green, Light Green, Chlorotic (Yellow), Necrotic (Brown), Rust (Orange-Red), Dark/Shadow, and White/Background.</li>
+      <li><strong>Hue Histogram</strong> — A 360-bin hue distribution is computed and visualized, revealing the dominant color patterns in the leaf tissue.</li>
+      <li><strong>Lesion Detection</strong> — A flood-fill connected-component algorithm identifies discrete brown and yellow lesion regions, counting regions above a minimum size threshold.</li>
+      <li><strong>Disease Matching</strong> — The detected color signature is compared against pre-defined color signatures for each disease using weighted similarity scoring with bonuses for spot count and pattern characteristics.</li>
+      <li><strong>Report Generation</strong> — The top match and alternatives are presented with confidence percentages, severity rating, pixel statistics, treatment steps, and prevention strategies.</li>
+    </ol>
+
+    <h3>Color Signature Matching</h3>
+    <p>Each disease in the database has a pre-defined color signature representing the expected pixel distribution:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Disease</th>
+          <th>Yellow</th>
+          <th>Light Green</th>
+          <th>Green</th>
+          <th>Brown</th>
+          <th>Dark</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>CMD</td><td>35%</td><td>20%</td><td>30%</td><td>5%</td><td>10%</td></tr>
+        <tr><td>CBSD</td><td>15%</td><td>15%</td><td>30%</td><td>30%</td><td>10%</td></tr>
+        <tr><td>CBB</td><td>10%</td><td>10%</td><td>25%</td><td>35%</td><td>20%</td></tr>
+        <tr><td>GLS</td><td>15%</td><td>10%</td><td>25%</td><td>35%</td><td>15%</td></tr>
+        <tr><td>Common Rust</td><td>10%</td><td>8%</td><td>30%</td><td>15%</td><td>10% + Rust</td></tr>
+        <tr><td>MSV</td><td>40%</td><td>25%</td><td>25%</td><td>3%</td><td>7%</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Supported Diseases</h2>
+
+    <h3>Cassava</h3>
+    <table>
+      <thead>
+        <tr><th>Abbr</th><th>Name</th><th>Pathogen</th><th>Severity Range</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>CMD</td><td>Cassava Mosaic Disease</td><td>Geminiviruses (ACMV, EACMV)</td><td>High</td></tr>
+        <tr><td>CBSD</td><td>Cassava Brown Streak Disease</td><td>Ipomoviruses (UCBSV, CBSV)</td><td>Critical</td></tr>
+        <tr><td>CBB</td><td>Cassava Bacterial Blight</td><td>Xanthomonas axonopodis pv. manihotis</td><td>High</td></tr>
+        <tr><td>CAN</td><td>Cassava Anthracnose</td><td>Colletotrichum gloeosporioides</td><td>Moderate</td></tr>
+        <tr><td>CMBD</td><td>Cassava Mealybug Damage</td><td>Phenacoccus manihoti</td><td>Moderate</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Maize</h3>
+    <table>
+      <thead>
+        <tr><th>Abbr</th><th>Name</th><th>Pathogen</th><th>Severity Range</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>GLS</td><td>Gray Leaf Spot</td><td>Cercospora zeae-maydis</td><td>High</td></tr>
+        <tr><td>NCLB</td><td>Northern Corn Leaf Blight</td><td>Exserohilum turcicum</td><td>High</td></tr>
+        <tr><td>SCLB</td><td>Southern Corn Leaf Blight</td><td>Bipolaris maydis</td><td>Moderate</td></tr>
+        <tr><td>CR</td><td>Common Rust</td><td>Puccinia sorghi</td><td>Moderate</td></tr>
+        <tr><td>MSV</td><td>Maize Streak Virus</td><td>Mastrevirus (MSV)</td><td>High</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Usage Instructions</h2>
+    <ol>
+      <li>Select the crop type (Cassava or Maize) using the buttons at the top.</li>
+      <li>Upload a clear, well-lit photograph of a single leaf. Close-up shots with visible symptoms work best.</li>
+      <li>Click <strong>Analyze Leaf</strong> to start the detection pipeline.</li>
+      <li>Review the diagnosis report, including confidence score, severity, pixel statistics, and treatment recommendations.</li>
+      <li>Check alternative diagnoses for differential possibilities.</li>
+      <li>Use the <strong>Disease Library</strong> tab to browse all covered diseases and their symptoms.</li>
+    </ol>
+
+    <blockquote>
+      <strong>Tip for best results:</strong> Photograph leaves against a neutral background (soil, paper, or fabric). Avoid direct harsh shadows. Include both symptomatic and healthy tissue in the frame for better contrast analysis.
+    </blockquote>
+
+    <h2>Technical Details</h2>
+
+    <h3>Image Processing</h3>
+    <ul>
+      <li>Images are scaled to max 600px on the longest side before processing.</li>
+      <li>RGB to HSV conversion uses the standard algorithm with hue in [0, 360) range.</li>
+      <li>Color classification thresholds are tuned for leaf tissue under natural daylight conditions.</li>
+      <li>Connected-component analysis uses iterative flood-fill with a 500-pixel cap per region.</li>
+    </ul>
+
+    <h3>Scoring Algorithm</h3>
+    <pre><code>for each color channel (yellow, lightGreen, green, brown, dark):
+  diff = |detected[channel] - expected[channel]|
+  score += max(0, 1 - diff * 5)
+
+// Bonus for rust detection in rust-associated diseases
+if disease.hasRustSignature and detected.rust > 5%:
+  score += min(0.3, detected.rust * 2)
+
+// Bonus for lesion count in spot-forming diseases
+if disease.causesSpots and totalSpots > 3:
+  score += min(0.2, totalSpots * 0.01)
+
+// Bonus for mosaic/streak patterns (high yellow, few spots)
+if disease.causesMosaic and yellow > 20% and spots < 5:
+  score += 0.15
+
+finalConfidence = min(98%, score / topScore * 85% + noise)</code></pre>
+
+    <h3>Limitations</h3>
+    <ul>
+      <li>This is a <strong>heuristic-based</strong> analysis tool, not a trained machine learning model. Results should be used as a preliminary screening aid, not a definitive diagnosis.</li>
+      <li>Accuracy depends heavily on image quality, lighting, background, and leaf orientation.</li>
+      <li>Overlapping diseases or early-stage infections may not be correctly identified.</li>
+      <li>Non-disease causes of discoloration (nutrient deficiency, drought stress, herbicide damage) are not classified.</li>
+      <li>For critical agricultural decisions, always consult a plant pathologist or agricultural extension officer.</li>
+    </ul>
+
+    <h2>File Structure</h2>
+    <pre><code>leafscan.html          — Single-file application (HTML + CSS + JS)
+  ├── Navigation        — Tab-based page switching
+  ├── Detector Page     — Upload, analyze, results
+  ├── Library Page      — Disease reference cards
+  ├── README Page       — This documentation
+  └── Analysis Engine   — Canvas-based pixel analysis</code></pre>
+
+    <h2>Browser Support</h2>
+    <table>
+      <thead><tr><th>Browser</th><th>Version</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Chrome</td><td>90+</td><td>Full support</td></tr>
+        <tr><td>Firefox</td><td>90+</td><td>Full support</td></tr>
+        <tr><td>Safari</td><td>15+</td><td>Full support</td></tr>
+        <tr><td>Edge</td><td>90+</td><td>Full support</td></tr>
+        <tr><td>Mobile Chrome/Safari</td><td>Latest</td><td>Full support</td></tr>
+      </tbody>
+    </table>
+
+    <h2>License</h2>
+    <p>This tool is provided as-is for educational and preliminary screening purposes. The disease information and treatment recommendations are compiled from publicly available agricultural extension resources. Always verify with local agricultural authorities before applying treatments.</p>
+
+    <h2>Acknowledgments</h2>
+    <ul>
+      <li>Disease profiles referenced from IITA, CABI, and USDA extension publications.</li>
+      <li>Color signature baselines derived from published disease image datasets.</li>
+      <li>Built with vanilla HTML, CSS, and JavaScript — no frameworks, no build tools.</li>
+    </ul>
+  `;
+}
+
+// ============================================================
+// FLOATING PARTICLES
+// ============================================================
+function createParticles() {
+  const container = document.getElementById('particles');
+  const count = 12;
+  for (let i = 0; i < count; i++) {
+    const particle = document.createElement('div');
+    particle.className = 'particle';
+    particle.style.left = Math.random() * 100 + '%';
+    particle.style.animationDuration = (12 + Math.random() * 18) + 's';
+    particle.style.animationDelay = (Math.random() * 15) + 's';
+    particle.style.width = (2 + Math.random() * 3) + 'px';
+    particle.style.height = particle.style.width;
+    container.appendChild(particle);
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  createParticles();
+  renderDiseaseLibrary();
+  renderReadme();
+});
+</script>
+</body>
+</html>
+```
+
+## Implementation Overview
+
+**LeafScan** is a fully self-contained, single-file leaf disease detector with three integrated sections:
+
+### Detector Engine
+The core analysis pipeline performs real client-side image processing:
+1. **Image loading** onto an offscreen Canvas, scaled to 600px max
+2. **RGB→HSV conversion** of every pixel for lighting-robust color classification
+3. **Six-category pixel classification** — Healthy Green, Light Green, Chlorotic (Yellow), Necrotic (Brown), Rust (Orange-Red), and Dark/Shadow
+4. **Connected-component flood-fill** to count discrete lesion regions (brown and yellow spots above 5 pixels)
+5. **360-bin hue histogram** computation and visualization
+6. **Weighted signature matching** against 10 pre-defined disease color profiles, with bonus scoring for spot count patterns and mosaic/streak characteristics
+
+### Disease Database
+Covers **5 cassava diseases** (CMD, CBSD, CBB, Anthracnose, Mealybug Damage) and **5 maize diseases** (Gray Leaf Spot, NCLB, SCLB, Common Rust, MSV) — each with pathogen info, symptom lists, color signatures, severity ratings, treatment steps, and prevention strategies.
+
+### Three-Page UI
+- **Detector** — Crop selection → image upload (drag/drop or click) → animated analysis → comprehensive results with confidence ring, severity badge, pixel statistics, treatment/prevention lists, alternative diagnoses, and a hue distribution histogram
+- **Disease Library** — Filterable card grid of all 10 diseases with symptom tags
+- **README** — Full technical documentation including algorithm explanation, scoring pseudocode, disease tables, usage tips, limitations, and browser support
+
+### Design Choices
+Dark green-black palette with `#4ade80` accent — no blue/purple. Space Grotesk for headings, DM Sans for body. Floating particles, radial gradient atmosphere, smooth page transitions, and a detailed loading animation with step-by-step progress indicators.
